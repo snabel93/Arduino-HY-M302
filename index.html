@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HY-M302 Arduino Controller</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          animation: {
+            'fade-in': 'fadeIn 0.3s ease-in-out',
+            'fade-out': 'fadeOut 0.3s ease-in-out',
+          },
+          keyframes: {
+            fadeIn: {
+              '0%': { opacity: '0', transform: 'translateY(10px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            },
+            fadeOut: {
+              '0%': { opacity: '1', transform: 'translateY(0)' },
+              '100%': { opacity: '0', transform: 'translateY(10px)' },
+            },
+          },
+        },
+      },
+    }
+  </script>
+  <style>
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1f2937;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #4b5563;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #6b7280;
+    }
+    /* Range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      background: transparent;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 8px;
+      background: #374151;
+      border-radius: 4px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 20px;
+      width: 20px;
+      border-radius: 50%;
+      background: #3b82f6;
+      cursor: pointer;
+      margin-top: -6px;
+    }
+    input[type="range"]:disabled::-webkit-slider-thumb {
+      background: #6b7280;
+    }
+  </style>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen">
+  <!-- Header -->
+  <header class="bg-gray-800 border-b border-gray-700 px-6 py-4">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <svg class="w-8 h-8 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"></path>
+        </svg>
+        <h1 class="text-xl font-bold">HY-M302 Arduino Controller</h1>
+      </div>
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2">
+          <span id="statusDot" class="w-3 h-3 rounded-full bg-red-500"></span>
+          <span id="connectionStatus" class="text-sm text-gray-400">Disconnected</span>
+        </div>
+        <button id="connectBtn" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg font-medium transition-colors">
+          Connect
+        </button>
+        <button id="disconnectBtn" class="hidden px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg font-medium transition-colors">
+          Disconnect
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto p-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+      <!-- LEDs Card -->
+      <div class="bg-gray-800 rounded-xl p-6 border border-gray-700">
+        <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+          <svg class="w-5 h-5 text-yellow-500" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM15.657 5.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1z"></path>
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm0-2a6 6 0 100-12 6 6 0 000 12z" clip-rule="evenodd"></path>
+          </svg>
+          LEDs
+        </h2>
+        <div class="space-y-4">
+          <!-- Red LED -->
+          <div class="flex items-center justify-between p-3 bg-gray-700/50 rounded-lg">
+            <div class="flex items-center gap-3">
+              <div id="ledRedIndicator" class="w-4 h-4 rounded-full bg-gray-600"></div>
+              <span>Red LED (D12)</span>
+            </div>
+            <button id="ledRedBtn" disabled class="px-4 py-1.5 bg-red-600 hover:bg-red-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded font-medium text-sm transition-colors">
+              Turn On
+            </button>
+          </div>
+          <!-- Blue LED -->
+          <div class="flex items-center justify-between p-3 bg-gray-700/50 rounded-lg">
+            <div class="flex items-center gap-3">
+              <div id="ledBlueIndicator" class="w-4 h-4 rounded-full bg-gray-600"></div>
+              <span>Blue LED (D13)</span>
+            </div>
+            <button id="ledBlueBtn" disabled class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded font-medium text-sm transition-colors">
+              Turn On
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RGB LED Card -->
+      <div class="bg-gray-800 rounded-xl p-6 border border-gray-700">
+        <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+          <svg class="w-5 h-5 text-purple-500" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M4 2a2 2 0 00-2 2v11a3 3 0 106 0V4a2 2 0 00-2-2H4zm1 14a1 1 0 100-2 1 1 0 000 2zm5-1.757l4.9-4.9a2 2 0 000-2.828L13.485 5.1a2 2 0 00-2.828 0L10 5.757v8.486zM16 18H9.071l6-6H16a2 2 0 012 2v2a2 2 0 01-2 2z" clip-rule="evenodd"></path>
+          </svg>
+          RGB LED
+        </h2>
+        <div class="space-y-4">
+          <!-- Color Preview -->
+          <div id="rgbPreview" class="w-16 h-16 rounded-lg bg-black border border-gray-600 transition-all duration-200"></div>
+          <!-- R Slider -->
+          <div class="space-y-1">
+            <div class="flex justify-between text-sm">
+              <span class="text-red-400">Red</span>
+              <span id="rgbRValue" class="text-gray-400">0</span>
+            </div>
+            <input type="range" id="rgbRSlider" disabled min="0" max="255" value="0" class="w-full">
+          </div>
+          <!-- G Slider -->
+          <div class="space-y-1">
+            <div class="flex justify-between text-sm">
+              <span class="text-green-400">Green</span>
+              <span id="rgbGValue" class="text-gray-400">0</span>
+            </div>
+            <input type="range" id="rgbGSlider" disabled min="0" max="255" value="0" class="w-full">
+          </div>
+          <!-- B Slider -->
+          <div class="space-y-1">
+            <div class="flex justify-between text-sm">
+              <span class="text-blue-400">Blue</span>
+              <span id="rgbBValue" class="text-gray-400">0</span>
+            </div>
+            <input type="range" id="rgbBSlider" disabled min="0" max="255" value="0" class="w-full">
+          </div>
+        </div>
+      </div>
+
+      <!-- Buzzer Card -->
+      <div class="bg-gray-800 rounded-xl p-6 border border-gray-700">
+        <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+          <svg class="w-5 h-5 text-yellow-500" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414zm-2.829 2.828a1 1 0 011.415 0A5.983 5.983 0 0115 10a5.984 5.984 0 01-1.757 4.243 1 1 0 01-1.415-1.415A3.984 3.984 0 0013 10a3.983 3.983 0 00-1.172-2.828 1 1 0 010-1.415z" clip-rule="evenodd"></path>
+          </svg>
+          Buzzer
+        </h2>
+        <div class="space-y-4">
+          <button id="buzzerToggle" disabled class="w-full py-2 px-4 bg-gray-600 hover:bg-gray-700 disabled:cursor-not-allowed rounded-lg font-medium transition-colors">
+            🔇 Off
+          </button>
+          <div class="space-y-1">
+            <div class="flex justify-between text-sm">
+              <span>Frequency</span>
+              <span id="buzzerFreqValue" class="text-gray-400">1000</span><span class="text-gray-400">Hz</span>
+            </div>
+            <input type="range" id="buzzerFreqSlider" disabled min="100" max="2400" value="1000" class="w-full">
+          </div>
+          <button id="buzzerBeepBtn" disabled class="w-full py-2 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded-lg font-medium transition-colors">
+            Beep
+          </button>
+        </div>
+      </div>
+
+      <!-- Sensors Card -->
+      <div class="bg-gray-800 rounded-xl p-6 border border-gray-700">
+        <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+          <svg class="w-5 h-5 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M3 3a1 1 0 000 2v8a2 2 0 002 2h2.586l-1.293 1.293a1 1 0 101.414 1.414L10 15.414l2.293 2.293a1 1 0 001.414-1.414L12.414 15H15a2 2 0 002-2V5a1 1 0 100-2H3zm11.707 4.707a1 1 0 00-1.414-1.414L10 9.586 8.707 8.293a1 1 0 00-1.414 0l-2 2a1 1 0 101.414 1.414L8 10.414l1.293 1.293a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+          </svg>
+          Sensors
+        </h2>
+        <div class="space-y-3">
+          <!-- DHT11 -->
+          <div class="p-3 bg-gray-700/50 rounded-lg">
+            <div class="text-sm text-gray-400 mb-1">DHT11 (D4)</div>
+            <div class="flex justify-between">
+              <div>
+                <span class="text-2xl font-bold" id="dhtTemp">--</span>
+              </div>
+              <div>
+                <span class="text-2xl font-bold" id="dhtHumidity">--</span>
+              </div>
+            </div>
+            <div class="flex justify-between text-xs text-gray-500 mt-1">
+              <span>Temperature</span>
+              <span>Humidity</span>
+            </div>
+          </div>
+          <!-- LM35 -->
+          <div class="p-3 bg-gray-700/50 rounded-lg flex justify-between items-center">
+            <div>
+              <div class="text-sm text-gray-400">LM35 (A2)</div>
+              <div class="text-xs text-gray-500">Temperature</div>
+            </div>
+            <span class="text-xl font-bold" id="lm35Temp">--</span>
+          </div>
+          <!-- LDR -->
+          <div class="p-3 bg-gray-700/50 rounded-lg flex justify-between items-center">
+            <div>
+              <div class="text-sm text-gray-400">LDR (A1)</div>
+              <div class="text-xs text-gray-500">Light Level</div>
+            </div>
+            <span class="text-xl font-bold" id="ldrValue">--</span>
+          </div>
+          <!-- Potentiometer -->
+          <div class="p-3 bg-gray-700/50 rounded-lg flex justify-between items-center">
+            <div>
+              <div class="text-sm text-gray-400">Potentiometer (A0)</div>
+              <div class="text-xs text-gray-500">Value</div>
+            </div>
+            <span class="text-xl font-bold" id="potValue">--</span>
+          </div>
+          <!-- Refresh Controls -->
+          <div class="flex gap-2 pt-2">
+            <button id="refreshSensorsBtn" disabled class="flex-1 py-2 px-4 bg-green-600 hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded-lg font-medium text-sm transition-colors">
+              Refresh
+            </button>
+            <label class="flex items-center gap-2 px-3 py-2 bg-gray-700 rounded-lg cursor-pointer">
+              <input type="checkbox" id="autoRefreshToggle" disabled class="w-4 h-4 rounded">
+              <span class="text-sm">Auto</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Buttons & IR Card -->
+      <div class="bg-gray-800 rounded-xl p-6 border border-gray-700">
+        <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+          <svg class="w-5 h-5 text-orange-500" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path>
+          </svg>
+          Buttons & IR
+        </h2>
+        <div class="space-y-4">
+          <!-- Buttons -->
+          <div class="p-3 bg-gray-700/50 rounded-lg">
+            <div class="text-sm text-gray-400 mb-3">Button Status</div>
+            <div class="flex justify-around">
+              <div class="text-center">
+                <div id="button1Status" class="w-6 h-6 rounded-full bg-gray-600 mx-auto mb-1"></div>
+                <span class="text-sm">B1 (D2)</span>
+              </div>
+              <div class="text-center">
+                <div id="button2Status" class="w-6 h-6 rounded-full bg-gray-600 mx-auto mb-1"></div>
+                <span class="text-sm">B2 (D3)</span>
+              </div>
+            </div>
+          </div>
+          <!-- IR Receiver -->
+          <div class="p-3 bg-gray-700/50 rounded-lg">
+            <div class="text-sm text-gray-400 mb-2">IR Receiver (D6)</div>
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-xs text-gray-500">Last Code</div>
+                <span class="text-lg font-mono font-bold" id="lastIRCode">0x0</span>
+              </div>
+              <button id="clearIRBtn" disabled class="px-3 py-1.5 bg-gray-600 hover:bg-gray-700 disabled:cursor-not-allowed rounded text-sm transition-colors">
+                Clear
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Serial Monitor Card -->
+      <div class="bg-gray-800 rounded-xl p-6 border border-gray-700 lg:col-span-1">
+        <h2 class="text-lg font-semibold mb-4 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <svg class="w-5 h-5 text-blue-500" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M2 5a2 2 0 012-2h12a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V5zm3.293 1.293a1 1 0 011.414 0l3 3a1 1 0 010 1.414l-3 3a1 1 0 01-1.414-1.414L7.586 10 5.293 7.707a1 1 0 010-1.414zM11 12a1 1 0 100 2h3a1 1 0 100-2h-3z" clip-rule="evenodd"></path>
+            </svg>
+            Serial Monitor
+          </div>
+          <button id="clearLogBtn" class="px-3 py-1 bg-gray-700 hover:bg-gray-600 rounded text-sm transition-colors">
+            Clear
+          </button>
+        </h2>
+        <div id="serialMonitor" class="h-48 bg-gray-900 rounded-lg p-3 font-mono text-sm overflow-y-auto mb-4">
+          <div class="text-gray-500">Serial monitor ready...</div>
+        </div>
+        <div class="flex gap-2">
+          <input type="text" id="commandInput" disabled placeholder="Enter command..." class="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-sm focus:outline-none focus:border-blue-500 disabled:cursor-not-allowed">
+          <button id="sendCommandBtn" disabled class="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded-lg font-medium text-sm transition-colors">
+            Send
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="text-center py-4 text-gray-500 text-sm">
+    <p>HY-M302 Arduino Controller | Web Serial API</p>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="js/serial.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
